@@ -1,0 +1,92 @@
+Current Time: 9/25/2024 5:59:01 PM
+Error Info: Specified argument was out of the range of valid values.
+Parameter name: index
+Error Source: PresentationFramework
+Error Stack: at System.Windows.Controls.ItemCollection.GetItemAt(Int32 index)
+   at WINCC_TFMini.MainWindow.CMB_SCd_COM(Object sender, SelectionChangedEventArgs e) in D:\Program Files\Visual Studio Projects\2015\WINCC_TFMini\WINCC_TFMini\MainWindow.xaml.cs:line 493
+Trigger Mode: System.Object GetItemAt(Int32)
+
+Current Time: 9/25/2024 5:59:08 PM
+Error Info: Specified argument was out of the range of valid values.
+Parameter name: index
+Error Source: PresentationFramework
+Error Stack: at System.Windows.Controls.ItemCollection.GetItemAt(Int32 index)
+   at WINCC_TFMini.MainWindow.CMB_SCd_COM(Object sender, SelectionChangedEventArgs e) in D:\Program Files\Visual Studio Projects\2015\WINCC_TFMini\WINCC_TFMini\MainWindow.xaml.cs:line 493
+Trigger Mode: System.Object GetItemAt(Int32)
+
+Current Time: 9/25/2024 6:00:00 PM
+Error Info: Specified argument was out of the range of valid values.
+Parameter name: index
+Error Source: PresentationFramework
+Error Stack: at System.Windows.Controls.ItemCollection.GetItemAt(Int32 index)
+   at WINCC_TFMini.MainWindow.CMB_SCd_COM(Object sender, SelectionChangedEventArgs e) in D:\Program Files\Visual Studio Projects\2015\WINCC_TFMini\WINCC_TFMini\MainWindow.xaml.cs:line 493
+Trigger Mode: System.Object GetItemAt(Int32)
+
+Current Time: 9/25/2024 6:50:27 PM
+Error Info: Specified argument was out of the range of valid values.
+Parameter name: index
+Error Source: PresentationFramework
+Error Stack: at System.Windows.Controls.ItemCollection.GetItemAt(Int32 index)
+   at WINCC_TFMini.MainWindow.CMB_SCd_COM(Object sender, SelectionChangedEventArgs e) in D:\Program Files\Visual Studio Projects\2015\WINCC_TFMini\WINCC_TFMini\MainWindow.xaml.cs:line 493
+Trigger Mode: System.Object GetItemAt(Int32)
+
+Current Time: 9/25/2024 6:53:07 PM
+Error Info: Specified argument was out of the range of valid values.
+Parameter name: index
+Error Source: PresentationFramework
+Error Stack: at System.Windows.Controls.ItemCollection.GetItemAt(Int32 index)
+   at WINCC_TFMini.MainWindow.CMB_SCd_COM(Object sender, SelectionChangedEventArgs e) in D:\Program Files\Visual Studio Projects\2015\WINCC_TFMini\WINCC_TFMini\MainWindow.xaml.cs:line 493
+Trigger Mode: System.Object GetItemAt(Int32)
+
+Current Time: 9/25/2024 6:53:11 PM
+Error Info: Access to the port 'COM4' is denied.
+Error Source: System
+Error Stack: at System.IO.Ports.InternalResources.WinIOError(Int32 errorCode, String str)
+   at System.IO.Ports.SerialStream..ctor(String portName, Int32 baudRate, Parity parity, Int32 dataBits, StopBits stopBits, Int32 readTimeout, Int32 writeTimeout, Handshake handshake, Boolean dtrEnable, Boolean rtsEnable, Boolean discardNull, Byte parityReplace)
+   at System.IO.Ports.SerialPort.Open()
+   at WINCC_TFMini.SensorDataAcquirer.Start() in D:\Program Files\Visual Studio Projects\2015\WINCC_TFMini\WINCC_TFMini\SensorDataAcquirer.cs:line 209
+Trigger Mode: Void WinIOError(Int32, System.String)
+
+Current Time: 9/25/2024 6:53:14 PM
+Error Info: Access to the port 'COM4' is denied.
+Error Source: System
+Error Stack: at System.IO.Ports.InternalResources.WinIOError(Int32 errorCode, String str)
+   at System.IO.Ports.SerialStream..ctor(String portName, Int32 baudRate, Parity parity, Int32 dataBits, StopBits stopBits, Int32 readTimeout, Int32 writeTimeout, Handshake handshake, Boolean dtrEnable, Boolean rtsEnable, Boolean discardNull, Byte parityReplace)
+   at System.IO.Ports.SerialPort.Open()
+   at WINCC_TFMini.SensorDataAcquirer.Start() in D:\Program Files\Visual Studio Projects\2015\WINCC_TFMini\WINCC_TFMini\SensorDataAcquirer.cs:line 209
+Trigger Mode: Void WinIOError(Int32, System.String)
+
+Current Time: 9/25/2024 6:53:16 PM
+Error Info: Specified argument was out of the range of valid values.
+Parameter name: index
+Error Source: PresentationFramework
+Error Stack: at System.Windows.Controls.ItemCollection.GetItemAt(Int32 index)
+   at WINCC_TFMini.MainWindow.CMB_SCd_COM(Object sender, SelectionChangedEventArgs e) in D:\Program Files\Visual Studio Projects\2015\WINCC_TFMini\WINCC_TFMini\MainWindow.xaml.cs:line 493
+Trigger Mode: System.Object GetItemAt(Int32)
+
+Current Time: 9/25/2024 6:53:24 PM
+Error Info: The semaphore timeout period has expired.
+
+Error Source: System
+Error Stack: at System.IO.Ports.InternalResources.WinIOError(Int32 errorCode, String str)
+   at System.IO.Ports.SerialStream..ctor(String portName, Int32 baudRate, Parity parity, Int32 dataBits, StopBits stopBits, Int32 readTimeout, Int32 writeTimeout, Handshake handshake, Boolean dtrEnable, Boolean rtsEnable, Boolean discardNull, Byte parityReplace)
+   at System.IO.Ports.SerialPort.Open()
+   at WINCC_TFMini.SensorDataAcquirer.Start() in D:\Program Files\Visual Studio Projects\2015\WINCC_TFMini\WINCC_TFMini\SensorDataAcquirer.cs:line 209
+Trigger Mode: Void WinIOError(Int32, System.String)
+
+Current Time: 9/25/2024 6:53:25 PM
+Error Info: Specified argument was out of the range of valid values.
+Parameter name: index
+Error Source: PresentationFramework
+Error Stack: at System.Windows.Controls.ItemCollection.GetItemAt(Int32 index)
+   at WINCC_TFMini.MainWindow.CMB_SCd_COM(Object sender, SelectionChangedEventArgs e) in D:\Program Files\Visual Studio Projects\2015\WINCC_TFMini\WINCC_TFMini\MainWindow.xaml.cs:line 493
+Trigger Mode: System.Object GetItemAt(Int32)
+
+Current Time: 9/25/2024 6:54:09 PM
+Error Info: Specified argument was out of the range of valid values.
+Parameter name: index
+Error Source: PresentationFramework
+Error Stack: at System.Windows.Controls.ItemCollection.GetItemAt(Int32 index)
+   at WINCC_TFMini.MainWindow.CMB_SCd_COM(Object sender, SelectionChangedEventArgs e) in D:\Program Files\Visual Studio Projects\2015\WINCC_TFMini\WINCC_TFMini\MainWindow.xaml.cs:line 493
+Trigger Mode: System.Object GetItemAt(Int32)
+

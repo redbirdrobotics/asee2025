@@ -1,0 +1,158 @@
+#include "AS5600.h"
+#include "Wire.h"
+
+AS5600 as5600;   //  use default Wire
+
+#include <DFRobot_TFmini.h>
+#include <SoftwareSerial.h>
+
+SoftwareSerial mySerial(12, 13); // RX, TX for LiDAR communication
+float distance1[360];
+DFRobot_TFmini  TFmini;
+uint16_t distance = 0;
+uint16_t strength = 0;
+
+int pwm_left = 5; //left motor speed pin
+int pwm_right = 6; //right motor speed pin
+int left_fwrd = 9; //left motor forward pin
+// Define pins for motor and sensor connections
+int left_back = 4;           // Left motor backward control pin
+int right_fwrd = 10;         // Right motor forward control pin
+int right_back = 11;         // Right motor backward control pin
+int left_line = 7;           // Left line-following sensor pin
+int right_line = 8;          // Right line-following sensor pin
+int puck_shot_count = 0;     // Counter for puck shots, initiates black puck routine after 2
+int press_sense_left = 2;    // Left pressure sensor pin
+int press_sense_right = 3;   // Right pressure sensor pin
+int is_driving = 1;          // Flag to indicate driving state between puck approaches
+int array_tracker = 0;       // Tracks the midpoint index in the LiDAR array
+int Push_Button = 3; //Pushbutton
+
+void setup() {
+  // Initialize serial communication for debugging and sensor data
+  Serial.begin(57600);
+
+  // Initialize TFmini LiDAR sensor
+  TFmini.begin(mySerial);
+
+  // Initialize AS5600 encoder
+  as5600.begin(4);                      // Set direction pin
+  as5600.setDirection(AS5600_CLOCK_WISE); // Set clockwise direction for encoder
+
+  // Configure pins as input or output
+  pinMode(pwm_left, OUTPUT);            // Left motor PWM output
+  pinMode(pwm_right, OUTPUT);           // Right motor PWM output
+  pinMode(left_fwrd, OUTPUT);           // Left motor forward control
+  pinMode(left_back, OUTPUT);           // Left motor backward control
+  pinMode(right_fwrd, OUTPUT);          // Right motor forward control
+  pinMode(right_back, OUTPUT);          // Right motor backward control
+  pinMode(left_line, INPUT);            // Left line-following sensor input
+  pinMode(right_line, INPUT);           // Right line-following sensor input
+  pinMode(press_sense_left, INPUT_PULLUP);  // Left pressure sensor with pull-up resistor
+  pinMode(press_sense_right, INPUT_PULLUP); // Right pressure sensor with pull-up resistor
+  pinMode(Push_Button, INPUT_PULLUP);
+}
+
+void loop() {
+  // Begin test and initialize variables
+  int array_size = 0;                   // Variable to hold valid data count
+  int lidar_array_1[30] = {0};          // Array to store LiDAR distance readings
+  int encoder_array_1[30] = {0};        // Array to store encoder angle readings
+
+  // Collect data from sensors in a loop
+ if (digitalRead(Push_Button) == LOW) {
+  for (int i = 0; i < 30; i++) {
+    TFmini.measure();                   // Measure distance using LiDAR
+    as5600.resetPosition();             // Reset encoder position
+    int distance = TFmini.getDistance(); // Get distance from LiDAR
+    int angle = as5600.getCumulativePosition(); // Get cumulative angle from encoder
+
+    // Rotates robot to right to take data
+    digitalWrite(left_fwrd, HIGH);      // Move left motor forward
+    digitalWrite(left_back, LOW);       // Stop left motor backward
+    digitalWrite(right_fwrd, LOW);      // Stop right motor forward
+    digitalWrite(right_back, HIGH);     // Move right motor backward
+    analogWrite(pwm_right, 150);          // Set right motor PWM to 0
+    analogWrite(pwm_left, 140);           // Set left motor PWM to 0
+    delay(30);                          // Short delay
+    analogWrite(pwm_right, 0);          // Reset motor PWM again
+    analogWrite(pwm_left, 0);           // Reset motor PWM again
+
+    // Store sensor readings in arrays
+    lidar_array_1[i] += distance;
+    delay(50);
+    encoder_array_1[i] += angle;
+    delay(50);
+  }
+
+  // Display collected distance and angle values
+  for (int i = 0; i < 30; i++) {
+    Serial.println("Stored distance values:");
+    Serial.println(lidar_array_1[i]);
+  }
+  for (int i = 0; i < 30; i++) {
+    Serial.println("Stored angle values:");
+    Serial.println(encoder_array_1[i]);
+  }
+  Serial.println("RED POTATO");
+  /*
+  //Count valid distance readings
+  for (int i = 0; i < 30; i++) {
+    int check_array = lidar_array_1[i];
+    if (check_array >= 0 && check_array <= 215) {
+      array_size = array_size + 1; // Increment count if value is valid
+    }
+  }
+
+  // Display size of valid data array
+  Serial.println("Array size:");
+  Serial.println(array_size);
+  */
+ 
+  // Create new arrays for valid data
+  int lidar_array_2[30] = {0};
+  int encoder_array_2[30] = {0};
+
+  int array_transfer_lidar = 0;
+  int array_transfer_encoder = 0;
+  for (int i = 0; i < 30; i++) {
+    do {
+        array_transfer_lidar = lidar_array_1[i];
+        delay(10);
+        array_transfer_encoder = encoder_array_1[i];
+    delay(10);
+
+    lidar_array_2[i] = array_transfer_lidar;
+    delay(10);
+
+    encoder_array_2[i] = array_transfer_encoder;
+    delay(10);
+    Serial.println("Yellow potato");
+    
+    } while (array_transfer_lidar > 0);
+     // Ignore values less than 30
+    Serial.println("Green potato");
+    
+  }
+
+  Serial.println("Stored distance values:");
+for (int i = 0; i < 30; i++) {
+  Serial.println(lidar_array_2[i]);
+}
+
+Serial.println("Stored angle values:");
+for (int i = 0; i < 30; i++) {
+  Serial.println(encoder_array_2[i]);
+  Serial.println("potato");
+}
+
+
+  // Calculate the midpoint index and associated angle
+  int midpoint = ceil(array_size / 2);  // Find midpoint of valid data
+  int shot_angle = encoder_array_2[midpoint]; // Get angle at midpoint
+  Serial.println("Midpoint in array:");
+  Serial.println(midpoint);
+  Serial.println("Shot angle:");
+  Serial.println(shot_angle);
+}
+}

@@ -1,0 +1,179 @@
+#include "AS5600.h"
+#include "Wire.h"
+
+AS5600 as5600;   //  use default Wire
+
+#include <DFRobot_TFmini.h>
+#include <SoftwareSerial.h>
+
+SoftwareSerial mySerial(12, 13); // RX, TX for LiDAR communication
+float distance1[360];
+DFRobot_TFmini  TFmini;
+uint16_t distance = 0;
+uint16_t strength = 0;
+
+int pwm_left = 5; //left motor speed pin
+int pwm_right = 6; //right motor speed pin
+int left_fwrd = 9; //left motor forward pin
+int left_back = 4; //left motor backwards pin
+int right_fwrd = 10; //right motor forward pin
+int right_back = 11; //right motor backwards pin
+int left_line = 7; //left line following sensor pin
+int right_line = 8; //right line following sensor pin
+int puck_shot_count = 0; //counter used to track shots on goal, @2 starts black puck routine
+int press_sense_left = 2; //left pressure sensor pin
+int press_sense_right = 3; //right pressure sensor pin
+int is_driving = 0; //integer for driving in between puck approaches
+int array_tracker = 0; //used for finding what index in the LiDAR array the midpoint value is hiding
+int driving_function(){
+  while (is_driving == 0) {
+    if (digitalRead(left_line) == LOW && digitalRead(right_line) == LOW) {
+      digitalWrite(left_fwrd, HIGH);
+      digitalWrite(right_fwrd, HIGH);
+      digitalWrite(left_back, LOW);
+      digitalWrite(right_back, LOW);
+      analogWrite(pwm_left, 100);
+      analogWrite(pwm_right, 120);
+      delay(50);
+        }
+    if (digitalRead(left_line) == HIGH && digitalRead(right_line) == LOW) {
+      digitalWrite(left_fwrd, LOW);
+      digitalWrite(left_back, HIGH);
+      digitalWrite(right_fwrd, HIGH);
+      digitalWrite(right_back, LOW);
+      analogWrite(pwm_left, 100);
+      analogWrite(pwm_right, 120);
+      delay(50);
+        }
+    if (digitalRead(left_line) == LOW && digitalRead(right_line) == HIGH){
+      digitalWrite(left_fwrd, HIGH);
+      digitalWrite(left_back, LOW);
+      digitalWrite(right_fwrd, LOW);
+      digitalWrite(right_back, HIGH);
+      analogWrite(pwm_left, 100);
+      analogWrite(pwm_right, 120);
+      delay(50);
+        }
+    if (digitalRead(left_line) == HIGH && digitalRead(right_line) == HIGH){
+      analogWrite(pwm_left, 0);
+      analogWrite(pwm_right, 0);
+      digitalWrite(left_fwrd, LOW);
+      digitalWrite(left_back, HIGH);
+      digitalWrite(right_fwrd, LOW);
+      digitalWrite(right_back, HIGH);
+      delay(50);
+      analogWrite(pwm_left, 100);
+      analogWrite(pwm_right, 120);
+      delay(100);
+      analogWrite(pwm_left, 0);
+      analogWrite(pwm_right, 0);
+      delay(50);
+    }    
+    if (digitalRead(press_sense_left) == HIGH || digitalRead(press_sense_right) == HIGH){
+      Serial.println("button works");
+      int is_driving = is_driving++;
+      return is_driving;
+      break;
+    }
+
+  }
+}
+int shooting_function(){
+  while(is_driving == 1){
+  int array_size = 0; //used to filter "good data" from "bad data" 
+  int lidar_array_first[40] = {0};
+  int encoder_array_first[40] = {0};
+  int distance = TFmini.getDistance();
+  int rotation = as5600.getCumulativePosition();
+  digitalWrite(left_fwrd, HIGH);
+  digitalWrite(left_back, LOW);
+  digitalWrite(right_fwrd, LOW);
+  digitalWrite(right_back, HIGH);
+  analogWrite(pwm_left, 80);
+  analogWrite(pwm_right, 90);
+  for(int i = 0; i < 40; i++){
+    lidar_array_first[i] += distance;
+    delay(50);
+    encoder_array_first[i] += rotation;
+    delay(50);
+    return lidar_array_first[40];
+    return encoder_array_first[40];
+    break;
+  }
+  analogWrite(pwm_left, 0);
+  analogWrite(pwm_right, 0);
+  for(int i = 0; i < 40; i++){
+    int check = lidar_array_first[i];
+    if (check != 0){
+      array_size = array_size++;
+    }
+    return array_size;
+    break;       
+      }
+  int lidar_array_fixed[array_size];
+  int encoder_array_fixed[array_size];
+  for(int i = 0; i < 40; i++){
+    int transfer_lidar = lidar_array_first[i];
+    int transfer_encoder = encoder_array_first[i];
+    if(transfer_lidar != 0){
+      lidar_array_fixed[array_tracker] = transfer_lidar;
+      encoder_array_fixed[array_tracker] = transfer_encoder; 
+      array_tracker = array_tracker++;    
+    }
+    return lidar_array_fixed[array_tracker];
+    return encoder_array_fixed[array_tracker];
+    return array_tracker;    
+    break;
+  }
+  int midpoint = ceil(array_tracker / 2);
+  int shot_angle = encoder_array_fixed[midpoint];
+  int current_angle = as5600.getCumulativePosition();
+  digitalWrite(left_fwrd, LOW);
+  digitalWrite(left_back, HIGH);
+  digitalWrite(right_fwrd, HIGH);
+  digitalWrite(right_back, LOW);
+  analogWrite(pwm_left, 80);
+  analogWrite(pwm_right, 90);
+  if (current_angle - shot_angle <= 10){
+    analogWrite(pwm_left, 0);
+    analogWrite(pwm_right, 0);
+    //put code here to shoot the puck
+    puck_shot_count = puck_shot_count++;
+    is_driving = 0;
+    array_tracker = 0;
+    return puck_shot_count;
+    return is_driving;
+    return array_tracker;
+  }
+
+}
+}
+
+
+
+void setup() {
+  Serial.begin(57600);
+  TFmini.begin(mySerial);
+  
+  pinMode(pwm_left, OUTPUT); //initializes pin 5 as output, etc..
+  pinMode(pwm_right, OUTPUT);
+  pinMode(left_fwrd, OUTPUT);
+  pinMode(left_back, OUTPUT);
+  pinMode(right_fwrd, OUTPUT);
+  pinMode(right_back, OUTPUT);
+  pinMode(left_line, INPUT);
+  pinMode(right_line, INPUT);
+  pinMode(press_sense_left, INPUT_PULLUP);
+  pinMode(press_sense_right, INPUT_PULLUP);
+  // put your setup code here, to run once:
+}
+
+void loop() {
+driving_function();
+shooting_function();
+
+
+  }
+
+
+  // put your main code here, to run repeatedly:

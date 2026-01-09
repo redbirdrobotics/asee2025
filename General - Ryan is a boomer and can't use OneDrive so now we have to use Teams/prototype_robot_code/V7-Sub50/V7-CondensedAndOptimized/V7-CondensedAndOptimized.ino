@@ -1,0 +1,263 @@
+#include "AS5600.h"
+#include "Wire.h"
+#include <DFRobot_TFmini.h>
+#include <SoftwareSerial.h>
+#include <Servo.h>
+
+AS5600 as5600;
+SoftwareSerial mySerial(12,13);
+DFRobot_TFmini TFmini;
+Servo catchServo;
+float distance1[360];
+#define pwm_left 5
+#define pwm_right 6
+#define left_fwrd A2
+#define left_back 4
+#define right_fwrd 11
+#define right_back 10
+#define left_line A0
+#define right_line A1
+#define catchIR 7
+#define IN1_Pin 2
+#define IN2_Pin 3 
+#define ENA_Pin 5
+
+int driveState [6] = {0, 1, 2, 3, 4, 5};
+int pucksFired = 0;
+const int color = 33;//threshold, above means not white.
+bool delayingFinalPuck = false;
+unsigned long finalPuckStartTime = 0;
+
+enum GoalRange { SHORTY, SHORTG, MEDIUM, FARY, FARG };
+GoalRange target;
+
+void rotate(bool ccw, float speed) {
+  if (ccw) { // Counter-clockwise rotation (left wheel backward, right wheel stopped)
+    drive(0,1,speed,1,0,0);
+  } else { // Clockwise rotation (left motor forward, right wheel stopped)
+    drive(1,0,speed,0,1,0);
+  }
+}
+
+bool sweepForGoal(bool ccw, int &startAngle, int &endAngle, int minDist, int maxDist, int strengthThreshold, float sweepSpeed) {
+  int validCount = 0;
+  int badDataCount = 0;
+  const int validThreshold = 3;
+  bool postDetected = false;
+  as5600.resetCumulativePosition();
+  unsigned long startTime = millis();
+  while(millis()-startTime < 8000){
+    rotate(ccw, sweepSpeed);
+    int dist, str;
+    if (TFmini.measure()) { // Successfully measured
+      dist = TFmini.getDistance();
+      str = TFmini.getStrength();
+      if (postDetected) {
+        if (dist < minDist || dist > maxDist || str < strengthThreshold) { //Bad Reading
+          validCount++;
+          if (validCount == 1){endAngle = (4096*as5600.getRevolutions()+as5600.getCumulativePosition());}
+          if (validCount >= 3) {
+            postDetected = false;
+            validCount = 0;
+            drive(0,0,0,0,0,0);
+
+            return true;
+          }
+        } else if (validCount > 0 && (dist >= minDist && dist <= maxDist && str >= strengthThreshold)) {//Previous data good, discard
+          validCount = 0;
+        }
+      } else {//Not yet found post
+        if(dist >= minDist && dist <= maxDist && str >= strengthThreshold) { //On post, count data
+          validCount++;
+          if (validCount == 1){startAngle = (4096*as5600.getRevolutions()+as5600.getCumulativePosition());}
+          if (validCount >= 3) {
+            postDetected=true; 
+            validCount=0;
+          }
+        } else if (validCount > 0 && (dist < minDist || dist > maxDist || str < strengthThreshold)) {//Previous data bad, discard
+          validCount = 0;
+        } 
+      }
+    }
+    if (target == SHORTG){
+      delay(0);
+    }
+    else{
+    delay(15);
+    }
+  }
+  drive(0,0,0,0,0,0);
+  return false;
+}
+
+void aimSequence() {
+  switch (pucksFired) {
+    case 0: target = MEDIUM; break;
+    case 1: target = SHORTG; break;
+    case 2: target = FARY; break;
+    case 3: target = FARG; break;
+    case 4: target = SHORTY; break;
+    default: return;
+    }
+  int minDist, maxDist, strengthThreshold;
+  float sweepSpeed;
+
+  switch (target) {
+    case SHORTY: minDist = 40; maxDist = 80; strengthThreshold = 5000; sweepSpeed = 70; break;
+    case SHORTG: minDist = 15; maxDist = 150; strengthThreshold = 2000; sweepSpeed = 70; break;
+    case MEDIUM: minDist = 90; maxDist = 170; strengthThreshold = 2000; sweepSpeed = 70; break;
+    case FARY: minDist = 180; maxDist = 220; strengthThreshold = 2500; sweepSpeed = 70; break;
+    case FARG: minDist = 150; maxDist = 185; strengthThreshold = 2000; sweepSpeed = 70; break;
+  }
+
+  int start = -1, end = -1;
+  
+  bool found = sweepForGoal(false, start, end, minDist, maxDist, strengthThreshold, sweepSpeed);
+
+  if (!found) {
+    found = sweepForGoal(true, start, end, minDist, maxDist, strengthThreshold, sweepSpeed);
+  }
+
+  if (!found) {
+    return;
+  }
+
+  // Calculate midpoint
+  int midpoint = (start + end) / 2;
+
+  const int STOP_TOLERANCE_DEGREES = 1;
+  const int MIN_RELIABLE_PWM = 60;
+
+  while (true) {
+    int current = (4096*as5600.getRevolutions()+as5600.getCumulativePosition());
+    int diff = midpoint - current;
+
+    if (abs(diff) <= STOP_TOLERANCE_DEGREES) {
+      rotate(false, MIN_RELIABLE_PWM);
+      break;
+    } else {
+      if (diff < 0) { //rotate CCW
+        rotate(true, MIN_RELIABLE_PWM);
+      } else {
+      }
+    }
+  }
+  delay(100);
+  drive(0,0,0,0,0,0);
+  delay(200);
+  catchServo.write(115);
+  shootPuck();
+  pucksFired++;
+
+  if(target == FARY){
+    rotate(true, 60);
+    delay(900);
+  }
+  if(target == FARG){
+    rotate(true, 60);
+    delay(2000);
+  }
+}
+
+void shootPuck() {
+  delay(200);
+
+  digitalWrite(IN1_Pin, LOW);
+  digitalWrite(IN2_Pin, HIGH);
+  delay(1300);
+
+  digitalWrite(IN2_Pin, LOW);
+  digitalWrite(IN1_Pin, HIGH);
+  delay(100);
+  digitalWrite(IN1_Pin,LOW);
+}
+
+void drive(int LF, int LB, int LP, int RF, int RB, int RP) {
+  digitalWrite(left_fwrd, LF);
+  digitalWrite(left_back, LB);
+  analogWrite(pwm_left, LP);
+  digitalWrite(right_fwrd, RF);
+  digitalWrite(right_back, RB);
+  analogWrite(pwm_right, RP);
+}
+
+void setup() {
+  catchServo.attach(9);
+  catchServo.write(135);
+  delay(3000);
+  TFmini.begin(mySerial);
+  Wire.begin();
+
+  pinMode(pwm_left, OUTPUT);
+  pinMode(pwm_right, OUTPUT);
+  pinMode(left_fwrd, OUTPUT);
+  pinMode(left_back, OUTPUT);
+  pinMode(right_fwrd, OUTPUT);
+  pinMode(right_back, OUTPUT);
+  pinMode(left_line, INPUT);
+  pinMode(right_line, INPUT);
+  pinMode(catchIR, INPUT);
+  pinMode(IN1_Pin, OUTPUT);
+  pinMode(IN2_Pin, OUTPUT);
+  pinMode(ENA_Pin, OUTPUT);
+
+  //Black Puck Code
+  drive(1,0,100,1,0,100);
+  delay(300);
+  drive(0,0,0,0,0,0);
+  catchServo.write(40); // Close servo to catch puck
+  delay(250); // Wait for servo to move
+  aimSequence();
+  catchServo.write(135);
+  rotate(true, 80);
+  delay(450);
+  drive(1,0,70,1,0,75);
+  while(!digitalRead(left_line));
+  while(digitalRead(left_line));
+  while(!digitalRead(left_line));
+}
+
+void loop() {
+  int leftIR = digitalRead(left_line);
+  int rightIR = digitalRead(right_line);
+
+  if (!digitalRead(catchIR)) {
+    if (pucksFired == 4) {
+      if (!delayingFinalPuck) {
+        catchServo.write(40);
+        finalPuckStartTime = millis(); 
+        delayingFinalPuck = true;
+      } else {
+        if (millis() - finalPuckStartTime > 1250) {
+          drive(0, 0, 0, 0, 0, 0);
+          delay(250);
+          aimSequence();
+          for(int i = 0; i < 9; i++) {
+            catchServo.write(135);
+            delay(250);
+            catchServo.write(40);
+            delay(250);
+          }
+        }
+      }
+    } else if (pucksFired < 4) {
+      drive(0, 1, 50, 1, 0, 50);
+      delay(50);
+      drive(0, 0, 0, 0, 0, 0);
+      delay(250);
+      catchServo.write(40);
+      delay(500);
+      aimSequence();
+      catchServo.write(135);
+      delay(200);
+    }
+  }
+
+  if (leftIR) { // turn left
+    drive(0, 1, 50, 1, 0, 102);
+  } else if (rightIR) { // turn right
+    drive(1, 0, 100, 0, 1, 51);
+  } else { // both or no color
+    drive(1, 0, 100, 1, 0, 102);
+  }
+}
